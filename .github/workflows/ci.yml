@@ -7,28 +7,27 @@ on:
 
 jobs:
   build-test:
-    name: Build & test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04]
+    name: Build & test (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+
+      - name: Install FFmpeg and platform dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build \
-            qt6-base-dev qt6-declarative-dev \
-            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-            qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
-            libgl1-mesa-dev \
+            libgl1-mesa-dev libegl1 \
             libavcodec-dev libavformat-dev libswscale-dev libswresample-dev libavutil-dev \
-            libfreetype-dev fontconfig
+            libfreetype-dev fontconfig fonts-dejavu-core
 
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DZEDIT_BUILD_APP=ON -DZEDIT_BUILD_TESTS=ON
@@ -54,17 +53,19 @@ jobs:
     needs: build-test
     steps:
       - uses: actions/checkout@v4
-      - name: Install dependencies
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+      - name: Install FFmpeg and platform dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build file \
-            qt6-base-dev qt6-declarative-dev \
-            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-            qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
-            libgl1-mesa-dev \
+            libgl1-mesa-dev libegl1 \
             libavcodec-dev libavformat-dev libswscale-dev libswresample-dev libavutil-dev \
-            libfreetype-dev fontconfig
+            libfreetype-dev fontconfig fonts-dejavu-core
       - name: Build AppImage
         run: |
           chmod +x packaging/appimage/build-appimage.sh

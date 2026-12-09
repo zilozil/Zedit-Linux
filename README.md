@@ -56,6 +56,13 @@ QuickControls2), FFmpeg development libraries
 
 ### Ubuntu 24.04+
 
+Ubuntu 24.04's archive ships Qt 6.4, below Zedit's Qt ≥ 6.5 requirement.
+On 24.04, either install a current Qt with [aqtinstall](https://aqtinstall.readthedocs.io/)
+(`pip install aqtinstall && aqt install-qt linux desktop 6.8.3 gcc_64`, then
+add its bin dir to `PATH` and set `CMAKE_PREFIX_PATH` to its `gcc_64` prefix),
+or use the prebuilt Flatpak/AppImage. On Ubuntu 24.10+ the archive Qt is
+new enough:
+
 ```bash
 sudo apt install build-essential cmake ninja-build \
     qt6-base-dev qt6-declarative-dev \
