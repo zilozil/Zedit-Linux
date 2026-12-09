@@ -58,7 +58,8 @@ QuickControls2), FFmpeg development libraries
 
 ```bash
 sudo apt install build-essential cmake ninja-build \
-    qt6-base-dev qt6-declarative-dev qt6-quickcontrols2-dev \
+    qt6-base-dev qt6-declarative-dev \
+    qml6-module-qtquick-controls qml6-module-qtquick-layouts \
     libavcodec-dev libavformat-dev libswscale-dev libswresample-dev libavutil-dev \
     libfreetype-dev fontconfig
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DZEDIT_BUILD_APP=ON -DZEDIT_BUILD_TESTS=ON
