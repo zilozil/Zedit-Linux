@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 1,
+  "application": "zedit",
+  "name": "Zedit Demo",
+  "mainComposition": "main",
+  "media": [
+    {
+      "path": "assets/tone.wav",
+      "name": "tone.wav",
+      "type": "audio",
+      "duration": 4.0,
+      "width": 0,
+      "height": 0,
+      "fps": 0.0,
+      "hasAudio": true,
+      "hasVideo": false
+    }
+  ],
+  "compositions": [
+    {
+      "id": "main",
+      "name": "Main",
+      "width": 1280,
+      "height": 720,
+      "fps": 30.0,
+      "duration": 8.0,
+      "background": "#ff14171f",
+      "motionBlur": { "enabled": true, "shutterAngle": 180.0, "samples": 8 },
+      "layers": [
+        {
+          "id": 1,
+          "type": "text",
+          "name": "Title",
+          "start": 0.5,
+          "duration": 6.5,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": {
+              "static": [640.0, 320.0],
+              "interp": "point",
+              "keys": [
+                { "frame": 0.0, "value": [640.0, 460.0], "easing": "ease-out" },
+                { "frame": 24.0, "value": [640.0, 320.0], "easing": "ease-in-out" }
+              ]
+            },
+            "scale": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 0.0, "value": 140.0, "easing": "bezier", "hOut": [0.175, 0.885], "hIn": [0.55, 1.1] },
+                { "frame": 30.0, "value": 100.0, "easing": "ease-in-out" }
+              ]
+            },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 0.0, "value": 0.0, "easing": "linear" },
+                { "frame": 15.0, "value": 100.0, "easing": "linear" },
+                { "frame": 200.0, "value": 100.0, "easing": "linear" },
+                { "frame": 225.0, "value": 0.0, "easing": "ease-in" }
+              ]
+            },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "text": {
+            "text": "ZEDIT",
+            "font": "DejaVu Sans",
+            "size": 140.0,
+            "bold": true,
+            "italic": false,
+            "tracking": 12.0,
+            "lineHeight": 1.2,
+            "fill": "#ffffffff",
+            "strokeColor": "#ff14171f",
+            "strokeWidth": 2.0,
+            "shadow": true,
+            "shadowColor": "#aa000000",
+            "shadowOffset": [6.0, 6.0],
+            "shadowBlur": 12.0,
+            "gradientFill": true,
+            "gradientStart": "#ff4fc3f7",
+            "gradientEnd": "#ffab47bc",
+            "gradientStartPoint": [-140.0, -70.0],
+            "gradientEndPoint": [140.0, 70.0],
+            "perCharPosition": 0.0,
+            "perCharOpacity": 100.0,
+            "perCharRotation": 0.0,
+            "stagger": 1.5
+          },
+          "shape": {},
+          "effects": [
+            {
+              "id": "glow",
+              "enabled": true,
+              "params": {
+                "intensity": { "static": 0.6 },
+                "radius": { "static": 18.0 }
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "adjustment",
+          "name": "Grade",
+          "start": 0.0,
+          "duration": 8.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": { "static": [0.0, 0.0], "interp": "point" },
+            "scale": { "static": 100.0 },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": { "static": 100.0 },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {},
+          "effects": [
+            {
+              "id": "color-correct",
+              "enabled": true,
+              "params": {
+                "exposure": { "static": 0.05 },
+                "contrast": { "static": 0.08 },
+                "saturation": { "static": 1.1 },
+                "temperature": {
+                  "static": 0.0,
+                  "keys": [
+                    { "frame": 0.0, "value": 0.15, "easing": "linear" },
+                    { "frame": 240.0, "value": -0.1, "easing": "linear" }
+                  ]
+                },
+                "tint": { "static": 0.0 },
+                "vibrance": { "static": 0.1 }
+              }
+            },
+            {
+              "id": "noise-grain",
+              "enabled": true,
+              "params": {
+                "amount": { "static": 0.06 },
+                "size": { "static": 1.0 }
+              }
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "precomp",
+          "name": "Intro Bounce",
+          "start": 1.0,
+          "duration": 3.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 4,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "intro",
+          "transform": {
+            "position": {
+              "static": [320.0, 520.0],
+              "interp": "point",
+              "keys": [
+                { "frame": 30.0, "value": [320.0, 470.0], "easing": "bezier", "hOut": [0.6, -0.28], "hIn": [0.735, 0.045] },
+                { "frame": 60.0, "value": [320.0, 520.0], "easing": "ease-in-out" }
+              ]
+            },
+            "scale": { "static": 100.0 },
+            "rotation": {
+              "static": 0.0,
+              "keys": [
+                { "frame": 30.0, "value": -6.0, "easing": "ease-in-out" },
+                { "frame": 66.0, "value": 0.0, "easing": "ease-in-out" }
+              ]
+            },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 30.0, "value": 0.0, "easing": "linear" },
+                { "frame": 45.0, "value": 100.0, "easing": "linear" },
+                { "frame": 105.0, "value": 100.0, "easing": "linear" },
+                { "frame": 120.0, "value": 0.0, "easing": "ease-in" }
+              ]
+            },
+            "skew": { "static": 0.0 },
+            "zoom": { "static": 100.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {},
+          "effects": []
+        },
+        {
+          "id": 4,
+          "type": "camera",
+          "name": "Camera",
+          "start": 0.0,
+          "duration": 8.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": {
+              "static": [0.0, 0.0],
+              "interp": "point",
+              "keys": [
+                { "frame": 0.0, "value": [-30.0, 15.0], "easing": "ease-in-out" },
+                { "frame": 240.0, "value": [30.0, -15.0], "easing": "ease-in-out" }
+              ]
+            },
+            "scale": { "static": 100.0 },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": { "static": 100.0 },
+            "skew": { "static": 0.0 },
+            "zoom": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 0.0, "value": 105.0, "easing": "ease-in-out" },
+                { "frame": 240.0, "value": 100.0, "easing": "ease-in-out" }
+              ]
+            }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {},
+          "effects": []
+        },
+        {
+          "id": 5,
+          "type": "shape",
+          "name": "Star",
+          "start": 4.5,
+          "duration": 3.5,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "screen",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": {
+              "static": [980.0, 360.0],
+              "interp": "point",
+              "keys": [
+                { "frame": 135.0, "value": [1330.0, 360.0], "easing": "bezier", "hOut": [0.19, 1.22], "hIn": [0.22, 1.0] },
+                { "frame": 175.0, "value": [980.0, 360.0], "easing": "ease-in-out" }
+              ]
+            },
+            "scale": { "static": 100.0 },
+            "rotation": {
+              "static": 0.0,
+              "keys": [
+                { "frame": 135.0, "value": 0.0, "easing": "linear" },
+                { "frame": 235.0, "value": 180.0, "easing": "linear" }
+              ]
+            },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 135.0, "value": 0.0, "easing": "linear" },
+                { "frame": 150.0, "value": 90.0, "easing": "linear" },
+                { "frame": 230.0, "value": 90.0, "easing": "linear" },
+                { "frame": 240.0, "value": 0.0, "easing": "ease-in" }
+              ]
+            },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "text": {},
+          "shape": {
+            "kind": "star",
+            "size": [160.0, 160.0],
+            "cornerRadius": 4.0,
+            "sides": 5,
+            "innerRadius": 45.0,
+            "penPath": "",
+            "boolOp": "none",
+            "fillKind": "linear-gradient",
+            "fillColor": "#ffffd54f",
+            "gradientStart": "#ffffd54f",
+            "gradientEnd": "#ffab47bc",
+            "gradientStartPoint": [-80.0, -80.0],
+            "gradientEndPoint": [80.0, 80.0],
+            "stroke": 2.0,
+            "strokeColor": "#ffffffff"
+          },
+          "effects": [
+            {
+              "id": "drop-shadow",
+              "enabled": true,
+              "params": {
+                "offsetX": { "static": 4.0 },
+                "offsetY": { "static": 8.0 },
+                "blur": { "static": 10.0 },
+                "color": { "static": "#aa000000" }
+              }
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "audio",
+          "name": "tone.wav",
+          "start": 0.0,
+          "duration": 4.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "assets/tone.wav",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": { "static": [0.0, 0.0], "interp": "point" },
+            "scale": { "static": 100.0 },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": { "static": 100.0 },
+            "skew": { "static": 0.0 },
+            "volume": {
+              "static": 80.0,
+              "keys": [
+                { "frame": 0.0, "value": 40.0, "easing": "linear" },
+                { "frame": 60.0, "value": 85.0, "easing": "linear" },
+                { "frame": 150.0, "value": 85.0, "easing": "linear" },
+                { "frame": 180.0, "value": 60.0, "easing": "linear" }
+              ]
+            },
+            "pan": { "static": 0.0 }
+          },
+          "audio": { "volume": 80.0, "pan": 0.0, "fadeIn": 0.5, "fadeOut": 1.0, "mute": false },
+          "shape": {},
+          "effects": []
+        },
+        {
+          "id": 7,
+          "type": "solid",
+          "name": "Backdrop",
+          "start": 0.0,
+          "duration": 8.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ff1b1e27",
+          "preCompId": "",
+          "transform": {
+            "position": { "static": [640.0, 360.0], "interp": "point" },
+            "scale": { "static": 100.0 },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": { "static": 100.0 },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {},
+          "effects": []
+        }
+      ],
+      "markers": [
+        { "frame": 0.0, "label": "start", "color": "#ff4fc3f7" },
+        { "frame": 30.0, "label": "intro", "color": "#ffffd54f" },
+        { "frame": 135.0, "label": "star", "color": "#ffab47bc" },
+        { "frame": 225.0, "label": "outro", "color": "#ffef5350" }
+      ]
+    },
+    {
+      "id": "intro",
+      "name": "Intro (nested)",
+      "width": 640,
+      "height": 360,
+      "fps": 30.0,
+      "duration": 3.0,
+      "background": "#00000000",
+      "motionBlur": { "enabled": false, "shutterAngle": 180.0, "samples": 8 },
+      "layers": [
+        {
+          "id": 11,
+          "type": "shape",
+          "name": "Pulse",
+          "start": 0.0,
+          "duration": 3.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ffffffff",
+          "preCompId": "",
+          "transform": {
+            "position": { "static": [320.0, 180.0], "interp": "point" },
+            "scale": {
+              "static": 100.0,
+              "keys": [
+                { "frame": 0.0, "value": 60.0, "easing": "ease-in-out" },
+                { "frame": 45.0, "value": 110.0, "easing": "ease-in-out" },
+                { "frame": 90.0, "value": 60.0, "easing": "ease-in-out" }
+              ]
+            },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": {
+              "static": 100.0,
+              "expression": "60 + 40 * sin(frame / 8)"
+            },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {
+            "kind": "ellipse",
+            "size": [180.0, 180.0],
+            "cornerRadius": 0.0,
+            "sides": 3,
+            "innerRadius": 50.0,
+            "penPath": "",
+            "boolOp": "none",
+            "fillKind": "radial-gradient",
+            "fillColor": "#ff4fc3f7",
+            "gradientStart": "#ff4fc3f7",
+            "gradientEnd": "#001b1e27",
+            "gradientStartPoint": [0.0, 0.0],
+            "gradientEndPoint": [90.0, 0.0],
+            "stroke": 0.0,
+            "strokeColor": "#ffffffff"
+          },
+          "effects": [
+            {
+              "id": "blur-gaussian",
+              "enabled": true,
+              "params": {
+                "radius": { "static": 6.0 },
+                "direction": { "static": 0.0 }
+              }
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": "solid",
+          "name": "Panel",
+          "start": 0.0,
+          "duration": 3.0,
+          "inPoint": 0.0,
+          "speed": 1.0,
+          "parentId": 0,
+          "blend": "normal",
+          "matte": "none",
+          "solo": false,
+          "locked": false,
+          "visible": true,
+          "audioDetached": false,
+          "source": "",
+          "solidColor": "#ff232838",
+          "preCompId": "",
+          "transform": {
+            "position": { "static": [320.0, 180.0], "interp": "point" },
+            "scale": { "static": 100.0 },
+            "rotation": { "static": 0.0 },
+            "anchor": { "static": [0.0, 0.0], "interp": "point" },
+            "opacity": { "static": 100.0 },
+            "skew": { "static": 0.0 }
+          },
+          "audio": { "volume": 100.0, "pan": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "mute": false },
+          "shape": {},
+          "effects": []
+        }
+      ],
+      "markers": []
+    }
+  ]
+}

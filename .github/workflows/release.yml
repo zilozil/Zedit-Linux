@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  appimage-release:
+    name: Build & publish AppImage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+
+      - name: Install FFmpeg and platform dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build file \
+            libgl1-mesa-dev libegl1 \
+            libavcodec-dev libavformat-dev libavfilter-dev libswscale-dev libswresample-dev libavutil-dev \
+            libfreetype-dev fontconfig fonts-dejavu-core
+
+      - name: Build AppImage
+        env:
+          VERSION: "${{ github.ref_name }}"
+        run: |
+          chmod +x packaging/appimage/build-appimage.sh
+          ./packaging/appimage/build-appimage.sh
+
+      - name: Collect artifacts
+        env:
+          VERSION: "${{ github.ref_name }}"
+        run: |
+          mkdir -p dist
+          mv "Zedit-${VERSION#v}-x86_64.AppImage" dist/ 2>/dev/null || mv Zedit-*-x86_64.AppImage dist/
+          cd dist
+          sha256sum *.AppImage > sha256sums.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Zedit ${{ github.ref_name }}" \
+            --notes "Single-file AppImage (no watermarks, no accounts, no paid features).
+          Download, chmod +x, run — or use packaging/installer/zedit-install."

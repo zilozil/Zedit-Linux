@@ -1,0 +1,311 @@
+#!/usr/bin/env bash
+# Zedit installer — smooth GUI/terminal download experience, minimal disk use.
+#
+# Installs a single self-contained AppImage into ~/.local (one file on disk,
+# no duplicated runtimes), verifies its SHA-256, and registers the desktop
+# entry and icon. Supports GUI progress via zenity when available, with a
+# clean colored-terminal fallback. `--uninstall` removes everything.
+#
+# Usage:
+#   ./zedit-install [--dir DIR] [--uninstall] [--dry-run] [--yes] [--no-desktop]
+#
+# Environment overrides (used for testing/mirrors):
+#   ZEDIT_APPIMAGE_URL   download URL for the AppImage
+#   ZEDIT_SHA256_URL     download URL for sha256sums.txt
+set -euo pipefail
+
+REPO="zilozil/Zedit-Linux"
+RAW_BASE="https://raw.githubusercontent.com/${REPO}/main"
+APPNAME="Zedit"
+BIN_DIR="${HOME}/.local/bin"
+DESKTOP_DIR="${HOME}/.local/share/applications"
+ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
+INSTALL_DIR="${HOME}/.local/opt/zedit"
+APPRUNNER="${BIN_DIR}/zedit"
+MODE_GUI=""
+ASSUME_YES=0
+NO_DESKTOP=0
+DRY_RUN=0
+UNINSTALL=0
+tmp=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dir) INSTALL_DIR="$2"; shift 2 ;;
+        --uninstall) UNINSTALL=1; shift ;;
+        --dry-run) DRY_RUN=1; shift ;;
+        -y|--yes) ASSUME_YES=1; shift ;;
+        --no-desktop) NO_DESKTOP=1; shift ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+
+C_INFO=$'\033[1;36m' C_OK=$'\033[1;32m' C_WARN=$'\033[1;33m'
+C_ERR=$'\033[1;31m' C_DIM=$'\033[2m' C_OFF=$'\033[0m'
+
+if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    MODE_GUI="zenity"
+fi
+
+ui_die() {
+    if [ "$MODE_GUI" = zenity ]; then
+        zenity --error --title="Zedit Installer" --text="$1" 2>/dev/null || true
+    fi
+    printf '%s\n' "${C_ERR}error:${C_OFF} $1" >&2
+    exit 1
+}
+
+ui_confirm() {
+    [ "$ASSUME_YES" = 1 ] && return 0
+    if [ "$MODE_GUI" = zenity ]; then
+        zenity --question --title="Zedit Installer" --text="$1" 2>/dev/null
+    else
+        printf '%s %s [Y/n] ' "${C_INFO}?${C_OFF}" "$1"
+        read -r answer
+        [ -z "$answer" ] || [ "$answer" = y ] || [ "$answer" = Y ]
+    fi
+}
+
+ui_msg() {
+    if [ "$MODE_GUI" = zenity ]; then
+        zenity --info --title="Zedit Installer" --text="$1" 2>/dev/null || true
+    else
+        printf '%s\n' "${C_INFO}·${C_OFF} $1"
+    fi
+}
+
+ui_warn() {
+    printf '%s\n' "${C_WARN}!${C_OFF} $1"
+}
+
+PROGRESS_PID=""
+progress_start() {
+    if [ "$MODE_GUI" = zenity ]; then
+        exec 3> >(zenity --progress --title="Installing Zedit" --width=480 \
+            --percentage=1 --auto-close --no-cancel 2>/dev/null)
+        printf '1\n# Preparing…\n' >&3 || true
+        PROGRESS_PID=""
+    fi
+}
+
+progress_step() {
+    if [ "$MODE_GUI" = zenity ]; then
+        printf '%s\n# %s\n' "$1" "$2" >&3 || true
+    else
+        printf '%s[%3s%%]%s %s\n' "$C_DIM" "$1" "$C_OFF" "$2"
+    fi
+}
+
+progress_close() {
+    if [ "$MODE_GUI" = zenity ]; then
+        printf '100\n# Done\n' >&3 || true
+        exec 3>&- || true
+    fi
+}
+
+fetch() {
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 3 --connect-timeout 15 "$@"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q --tries=3 --timeout=15 -O- "$@"
+    else
+        ui_die "neither curl nor wget is available; install one and retry"
+    fi
+}
+
+fetch_to() {
+    local url="$1" out="$2"
+    if command -v curl >/dev/null 2>&1; then
+        if curl -fL --retry 3 --connect-timeout 15 -C - \
+            --progress-bar -o "$out" "$url" 2>&1 | progress_download; then
+            return 0
+        fi
+        curl -fL --retry 3 --connect-timeout 15 \
+            --progress-bar -o "$out" "$url" 2>&1 | progress_download
+    else
+        wget --tries=3 --timeout=15 --continue --show-progress -O "$out" "$url" 2>/dev/null
+    fi
+}
+
+progress_download() {
+    local line pct
+    while IFS= read -r line; do
+        case "$line" in
+            *%*)
+                pct="${line##* }"; pct="${pct%\%}"; pct="${pct%%.*}"
+                case "$pct" in ''|*[!0-9]*) continue ;; esac
+                [ "$pct" -le 100 ] || continue
+                progress_step "$((15 + pct * 65 / 100))" "Downloading Zedit…"
+                ;;
+        esac
+    done
+    return 0
+}
+
+icon_b64() {
+    cat <<'EOF'
+PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFiMWUyNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYTJmM2QiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InoiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGZjM2Y3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2FiNDdiYyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIyNCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMzYTQxNTIiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxwYXRoIGQ9Ik0zNiA0MCBIOTIgTDQ4IDg4IEg5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3opIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI5MiIgY3k9IjQwIiByPSI3IiBmaWxsPSIjNGZjM2Y3Ii8+CiAgPGNpcmNsZSBjeD0iMzYiIGN5PSI4OCIgcj0iNyIgZmlsbD0iI2FiNDdiYyIvPgo8L3N2Zz4K
+EOF
+}
+
+resolve_urls() {
+    if [ -n "${ZEDIT_APPIMAGE_URL:-}" ]; then
+        APPIMAGE_URL="$ZEDIT_APPIMAGE_URL"
+        SHA_URL="${ZEDIT_SHA256_URL:-}"
+        APPIMAGE_NAME="$(basename "${APPIMAGE_URL%%\?*}")"
+        return 0
+    fi
+    local api="https://api.github.com/repos/${REPO}/releases/latest"
+    local json
+    json="$(fetch -sS "$api" 2>/dev/null || true)"
+    APPIMAGE_URL="$(printf '%s' "$json" | grep -o '"browser_download_url": *"[^"]*x86_64\.AppImage"' \
+        | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')" || true
+    SHA_URL="$(printf '%s' "$json" | grep -o '"browser_download_url": *"[^"]*sha256sums\.txt"' \
+        | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')" || true
+    if [ -z "${APPIMAGE_URL:-}" ]; then
+        APPIMAGE_URL="https://github.com/${REPO}/releases/latest/download/Zedit-x86_64.AppImage"
+        SHA_URL="https://github.com/${REPO}/releases/latest/download/sha256sums.txt"
+        ui_warn "could not query the latest release; trying the stable download URL"
+    fi
+    APPIMAGE_NAME="$(basename "${APPIMAGE_URL%%\?*}")"
+}
+
+uninstall() {
+    printf '%s\n' "${C_INFO}Removing Zedit…${C_OFF}"
+    for f in "$APPRUNNER" "${INSTALL_DIR}/zedit.AppImage" "${INSTALL_DIR}/latest"; do
+        [ -e "$f" ] || [ -L "$f" ] && rm -f "$f" && printf '  removed %s\n' "$f"
+    done
+    rm -f "${INSTALL_DIR}"/.zedit-download.* 2>/dev/null || true
+    rmdir "${INSTALL_DIR}" 2>/dev/null || true
+    [ -e "${DESKTOP_DIR}/com.zedit.Zedit.desktop" ] && rm -f "${DESKTOP_DIR}/com.zedit.Zedit.desktop" \
+        && printf '  removed desktop entry\n'
+    [ -e "${ICON_DIR}/com.zedit.Zedit.svg" ] && rm -f "${ICON_DIR}/com.zedit.Zedit.svg" \
+        && printf '  removed icon\n'
+    command -v update-desktop-database >/dev/null 2>&1 && \
+        update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
+    printf '%s\n' "${C_OK}Zedit removed.${C_OFF}"
+}
+
+disk_free_kb() { df -Pk "$(dirname "$1")" 2>/dev/null | awk 'NR==2{print $4}' || true; }
+
+check_fuse() {
+    if [ ! -e /dev/fuse ] && ! command -v fusermount >/dev/null 2>&1 \
+        && ! command -v fusermount3 >/dev/null 2>&1; then
+        ui_warn "FUSE appears to be unavailable; the AppImage may need libfuse2."
+        ui_warn "If launch fails, install it (e.g. 'sudo apt install libfuse2') or run:"
+        ui_warn "  ${APPRUNNER} --appimage-extract-and-run"
+    fi
+}
+
+main() {
+    if [ "$UNINSTALL" = 1 ]; then uninstall; exit 0; fi
+
+    printf '%s\n' "${C_INFO}== Zedit installer ==${C_OFF}"
+
+    progress_start
+    progress_step 5 "Looking up the latest release…"
+    resolve_urls
+    progress_step 12 "Resolving download size…"
+
+    if [ "$DRY_RUN" = 1 ]; then
+        progress_close
+        printf '%s\n' "GUI mode: ${MODE_GUI:-terminal}"
+        printf '%s\n' "AppImage URL: $APPIMAGE_URL"
+        printf '%s\n' "Checksum URL: ${SHA_URL:-(none)}"
+        printf '%s\n' "Install to:   $INSTALL_DIR"
+        printf '%s\n' "Free space:   $(disk_free_kb "$INSTALL_DIR") KiB"
+        exit 0
+    fi
+
+    local free_kb
+    mkdir -p "$INSTALL_DIR" "$BIN_DIR"
+    free_kb="$(disk_free_kb "$INSTALL_DIR")"
+    if [ -n "$free_kb" ] && [ "$free_kb" -lt 409600 ]; then
+        ui_warn "less than ~400 MiB free at $INSTALL_DIR; the download is usually 100–200 MiB"
+        ui_confirm "Continue anyway?" || { progress_close; ui_die "aborted by user"; }
+    fi
+
+    local tmp_file="${INSTALL_DIR}/.zedit-download.$$"
+    tmp="$tmp_file"
+    trap '[ -n "${tmp:-}" ] && rm -f "$tmp" "${tmp}.sha256" || true' EXIT
+
+    progress_step 15 "Downloading ${APPIMAGE_NAME}…"
+    if ! fetch_to "$APPIMAGE_URL" "$tmp"; then
+        progress_close
+        ui_die "download failed from $APPIMAGE_URL — is there a published release?"
+    fi
+
+    progress_step 85 "Verifying checksum…"
+    if [ -n "$SHA_URL" ]; then
+        if fetch -sS "$SHA_URL" 2>/dev/null | grep -F "$APPIMAGE_NAME" > "$tmp.sha256"; then
+            local expected actual
+            expected="$(awk '{print $1}' "$tmp.sha256")"
+            actual="$(sha256sum "$tmp" | awk '{print $1}')"
+            if [ "$expected" != "$actual" ]; then
+                progress_close
+                ui_die "checksum mismatch — the download is corrupt or tampered with"
+            fi
+        else
+            ui_warn "no checksum available for this release; skipping verification"
+        fi
+    else
+        ui_warn "no checksum URL configured; skipping verification"
+    fi
+
+    if [ "$(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n')" != "7f454c46" ]; then
+        progress_close
+        ui_die "downloaded file is not an executable image (bad mirror or proxy page?)"
+    fi
+
+    progress_step 92 "Installing…"
+    local dest="${INSTALL_DIR}/zedit.AppImage"
+    mv -f "$tmp" "$dest"
+    chmod +x "$dest"
+    ln -sfn "$dest" "${INSTALL_DIR}/latest"
+    cat > "$APPRUNNER" <<LAUNCHER
+#!/bin/sh
+exec "${dest}" "\$@"
+LAUNCHER
+    chmod +x "$APPRUNNER"
+
+    if [ "$NO_DESKTOP" = 0 ]; then
+        progress_step 96 "Registering menu entry…"
+        mkdir -p "$DESKTOP_DIR" "$ICON_DIR"
+        icon_b64 | base64 -d > "${ICON_DIR}/com.zedit.Zedit.svg"
+        cat > "${DESKTOP_DIR}/com.zedit.Zedit.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Zedit
+GenericName=Motion Graphics Editor
+Comment=Free motion graphics and video editor — no watermarks, no accounts, no paid tiers
+Exec=${APPRUNNER} %f
+Icon=com.zedit.Zedit
+Terminal=false
+Categories=AudioVideo;Video;Graphics;2DGraphics;
+MimeType=application/x-zedit-project;video/mp4;video/webm;image/png;image/jpeg;audio/wav;
+StartupNotify=true
+DESKTOP
+        command -v update-desktop-database >/dev/null 2>&1 && \
+            update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
+    fi
+
+    progress_close
+    check_fuse
+    local size_kb
+    size_kb="$(du -k "$dest" | awk '{print $1}')"
+    local desktop_note="menu entry installed"
+    [ "$NO_DESKTOP" = 1 ] && desktop_note="menu entry skipped"
+    ui_msg "Zedit is installed.
+
+  Location:   ${dest} (${size_kb} KiB on disk)
+  Launcher:   ${APPRUNNER}
+  ${desktop_note}"
+
+    if [ "$MODE_GUI" != zenity ]; then
+        printf '%s\n' "${C_OK}Installed.${C_OFF} Run it with: ${APPRUNNER}"
+        printf '%s\n' "Uninstall any time with: ${C_DIM}$(basename "$0") --uninstall${C_OFF}"
+    fi
+}
+
+main "$@"

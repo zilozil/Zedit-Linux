@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Zedit
+GenericName=Motion Graphics Editor
+Comment=Free motion graphics and video editor — no watermarks, no accounts, no paid tiers
+Exec=zedit %f
+Icon=com.zedit.Zedit
+Terminal=false
+Categories=AudioVideo;Video;Graphics;2DGraphics;Recorder;
+MimeType=application/x-zedit-project;video/mp4;video/webm;image/png;image/jpeg;audio/wav;
+Keywords=video;editor;motion;graphics;animation;keyframe;compositing;
+StartupNotify=true
+StartupWMClass=zedit
+X-Desktop-File-Install-Version=0.27

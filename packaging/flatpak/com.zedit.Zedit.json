@@ -1,0 +1,74 @@
+{
+    "id": "com.zedit.Zedit",
+    "runtime": "org.kde.Platform",
+    "runtime-version": "6.8",
+    "sdk": "org.kde.Sdk",
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.llvm18"
+    ],
+    "command": "zedit",
+    "finish-args": [
+        "--share=ipc",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--filesystem=home",
+        "--env=QT_QUICK_CONTROLS_STYLE=Basic"
+    ],
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "/lib/cmake",
+        "/share/man",
+        "*.a",
+        "*.la"
+    ],
+    "modules": [
+        {
+            "name": "ffmpeg",
+            "config-opts": [
+                "--disable-debug",
+                "--disable-doc",
+                "--disable-static",
+                "--enable-shared",
+                "--enable-gpl",
+                "--enable-libx264",
+                "--enable-libx265",
+                "--enable-libvpx",
+                "--enable-libopus",
+                "--enable-libvorbis",
+                "--enable-libass",
+                "--enable-vaapi",
+                "--enable-nvenc"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz",
+                    "sha256": "40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d7db8d2e3458"
+                }
+            ]
+        },
+        {
+            "name": "zedit",
+            "buildsystem": "cmake-ninja",
+            "config-opts": [
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DZEDIT_BUILD_APP=ON",
+                "-DZEDIT_BUILD_TESTS=OFF"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://github.com/zilozil/Zedit-Linux.git",
+                    "branch": "main"
+                }
+            ],
+            "post-install": [
+                "install -Dm644 packaging/linux/com.zedit.Zedit.desktop -t /app/share/applications",
+                "install -Dm644 packaging/linux/com.zedit.Zedit.svg /app/share/icons/hicolor/scalable/apps/com.zedit.Zedit.svg",
+                "install -Dm644 packaging/flatpak/com.zedit.Zedit.metainfo.xml -t /app/share/metainfo"
+            ]
+        }
+    ]
+}

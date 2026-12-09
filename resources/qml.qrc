@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/zedit">
+        <file>qml/Main.qml</file>
+        <file>qml/Theme.qml</file>
+        <file>qml/Viewer.qml</file>
+        <file>qml/Timeline.qml</file>
+        <file>qml/PropertiesPanel.qml</file>
+        <file>qml/EffectsPanel.qml</file>
+        <file>qml/ProjectBin.qml</file>
+        <file>qml/RenderDialog.qml</file>
+        <file>qml/ShortcutsDialog.qml</file>
+        <file>qml/qmldir</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.zedit.Zedit</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Zedit</name>
+  <summary>Free motion graphics and video editor for Linux</summary>
+  <description>
+    <p>
+      Zedit is an offline-first motion graphics and video editing application
+      inspired by mobile editors, built for Linux desktops with full mouse,
+      keyboard, and touch support.
+    </p>
+    <p>
+      It offers unlimited layers, keyframing of every property with easing
+      curves and a graph editor, GPU/CPU effects, rich text and vector shapes,
+      pre-compositions, a sample-accurate audio mixer, and lossless export to
+      MP4, WebM, ProRes, GIF, PNG/JPG sequences, and WAV.
+    </p>
+    <p>Zedit has no watermarks, no telemetry, no accounts, and no paid features. Ever.</p>
+  </description>
+  <launchable type="desktop-id">com.zedit.Zedit.desktop</launchable>
+  <url type="homepage">https://github.com/zilozil/Zedit-Linux</url>
+  <url type="bugtracker">https://github.com/zilozil/Zedit-Linux/issues</url>
+  <developer_name>Zedit contributors</developer_name>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/zilozil/Zedit-Linux/main/docs/screenshots/main-window.png</image>
+      <caption>Main editing workspace</caption>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <binary>zedit</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2025-01-01">
+      <description>
+        <p>First release: full editing pipeline, effects, text, shapes, audio, export, Flatpak packaging.</p>
+      </description>
+    </release>
+  </releases>
+</component>

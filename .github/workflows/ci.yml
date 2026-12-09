@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    name: Build & test (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+
+      - name: Install FFmpeg and platform dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build \
+            libgl1-mesa-dev libegl1 \
+            libavcodec-dev libavformat-dev libavfilter-dev libswscale-dev libswresample-dev libavutil-dev \
+            libfreetype-dev fontconfig fonts-dejavu-core
+
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DZEDIT_BUILD_APP=ON -DZEDIT_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Fuzz project parser (bounded run, Clang builds only)
+        run: |
+          if [ -x ./build/tests/fuzz_project_parser ]; then
+            ./build/tests/fuzz_project_parser -max_total_time=10
+          else
+            echo "fuzz target not built (requires Clang + ZEDIT_ENABLE_FUZZ); skipping"
+          fi
+
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+      - name: Install FFmpeg and platform dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build file \
+            libgl1-mesa-dev libegl1 \
+            libavcodec-dev libavformat-dev libavfilter-dev libswscale-dev libswresample-dev libavutil-dev \
+            libfreetype-dev fontconfig fonts-dejavu-core
+      - name: Build AppImage
+        run: |
+          chmod +x packaging/appimage/build-appimage.sh
+          ./packaging/appimage/build-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zedit-appimage
+          path: ./*.AppImage
