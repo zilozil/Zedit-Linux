@@ -109,11 +109,42 @@ run offline.
 
 ## Installing
 
-- **Flatpak**: `flatpak-builder --install --force-clean build-flatpak packaging/flatpak/com.zedit.Zedit.json`
-- **AppImage**: `./packaging/appimage/build-appimage.sh` (see
-  [packaging/appimage](packaging/appimage/build-appimage.sh))
+### Quick install (recommended, ~100–200 MiB on disk)
+
+A small installer with a GUI progress experience (zenity on GNOME, polished
+terminal elsewhere). It downloads the single self-contained AppImage from
+GitHub Releases, verifies its SHA-256, and registers the menu entry and
+icon — one file on disk, clean uninstall:
+
+```bash
+curl -fLO https://raw.githubusercontent.com/zilozil/Zedit-Linux/main/packaging/installer/zedit-install
+chmod +x zedit-install
+./zedit-install            # add --uninstall to remove everything again
+```
+
+Tagged releases (`v*`) publish the AppImage and `sha256sums.txt`
+automatically via the Release workflow, so the installer always fetches
+the latest verified build.
+
+### Flatpak (sandboxed)
+
+```bash
+flatpak-builder --install --force-clean build-flatpak packaging/flatpak/com.zedit.Zedit.json
+flatpak run com.zedit.Zedit
+```
+
+### AppImage (manual)
+
+```bash
+./packaging/appimage/build-appimage.sh
+```
+
+### From source
+
+See [Building](#building) below, then run `./build/src/app/zedit`.
+
 - **CI**: GitHub Actions builds and runs the test suite on every push;
-  AppImage artifacts are produced on `main`.
+  AppImage artifacts are produced on `main` and releases on tags.
 
 ## Documentation
 
