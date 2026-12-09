@@ -80,7 +80,7 @@ private:
     int64_t m_framesWritten = 0;
     int64_t m_audioPts = 0;
     bool m_hw = false;
-    QVector<float> m_pendingAudio;
+    QByteArray m_pendingAudio;
 };
 
 } // namespace zedit

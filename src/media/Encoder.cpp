@@ -5,6 +5,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <vector>
 #include <cstring>
 
 extern "C" {
@@ -117,12 +118,35 @@ bool Encoder::open(const ExportSettings& settings, QString* error)
     m_settings = settings;
     const FormatSpec spec = specFor(settings.format, settings.alpha);
 
-    if (isStillImage(settings.format) || isImageSequence(settings.format))
-        return openVideo(settings, error);
-    if (settings.format == OutputFormat::Wav)
-        return openAudio(settings, error);
-
-    int ret = avformat_alloc_output_context2(&m_fmt, nullptr, spec.muxer,
+    int ret = 0;
+    if (isStillImage(settings.format) || isImageSequence(settings.format)) {
+        ret = avformat_alloc_output_context2(&m_fmt, nullptr, spec.muxer,
+            QFile::encodeName(settings.outputPath).constData());
+        if (ret < 0) {
+            if (error) *error = avErr(ret);
+            return false;
+        }
+        if (!openVideo(settings, error)) {
+            close();
+            return false;
+        }
+        if (!(m_fmt->oformat->flags & AVFMT_NOFILE)) {
+            ret = avio_open(&m_fmt->pb, QFile::encodeName(settings.outputPath).constData(), AVIO_FLAG_WRITE);
+            if (ret < 0) {
+                if (error) *error = avErr(ret);
+                close();
+                return false;
+            }
+        }
+        ret = avformat_write_header(m_fmt, nullptr);
+        if (ret < 0) {
+            if (error) *error = avErr(ret);
+            close();
+            return false;
+        }
+        return true;
+    }
+    ret = avformat_alloc_output_context2(&m_fmt, nullptr, spec.muxer,
         QFile::encodeName(settings.outputPath).constData());
     if (ret < 0) {
         if (error) *error = avErr(ret);
@@ -132,7 +156,8 @@ bool Encoder::open(const ExportSettings& settings, QString* error)
         close();
         return false;
     }
-    if (settings.includeAudio && spec.audioCodec != AV_CODEC_ID_NONE && !openAudio(settings, error)) {
+    if ((settings.includeAudio || settings.format == OutputFormat::Wav)
+        && spec.audioCodec != AV_CODEC_ID_NONE && !openAudio(settings, error)) {
         close();
         return false;
     }
@@ -295,7 +320,7 @@ bool Encoder::openAudio(const ExportSettings& s, QString* error)
     m_aframe->format = m_actx->sample_fmt;
     m_aframe->sample_rate = 48000;
     av_channel_layout_copy(&m_aframe->ch_layout, &m_actx->ch_layout);
-    m_aframe->nb_samples = m_actx->frame_size;
+    m_aframe->nb_samples = m_actx->frame_size > 0 ? m_actx->frame_size : 1024;
     if (av_frame_get_buffer(m_aframe, 0) < 0) {
         if (error) *error = QStringLiteral("cannot allocate audio frame");
         return false;
@@ -425,34 +450,60 @@ bool Encoder::writeAudioFrame(const float* interleaved, int frames, int channels
         if (swr_init(m_swr) < 0)
             return false;
     }
+    const int outChannels = m_actx->ch_layout.nb_channels;
+    const int sampleBytes = av_get_bytes_per_sample(m_actx->sample_fmt);
+    const bool planar = av_sample_fmt_is_planar(m_actx->sample_fmt);
     const int outFrames = swr_get_out_samples(m_swr, frames);
-    QVector<float> out(std::max(outFrames, 1) * m_actx->ch_layout.nb_channels);
-    uint8_t* outPtr[1] = {reinterpret_cast<uint8_t*>(out.data())};
+    if (outFrames <= 0)
+        return true;
+
+    const size_t planeBytes = size_t(outFrames) * sampleBytes;
+    std::vector<uint8_t> converted(planar ? planeBytes * outChannels : planeBytes * outChannels);
+    uint8_t* outPtr[AV_NUM_DATA_POINTERS] = {};
+    if (planar) {
+        for (int ch = 0; ch < outChannels; ++ch)
+            outPtr[ch] = converted.data() + size_t(ch) * planeBytes;
+    } else {
+        outPtr[0] = converted.data();
+    }
     const int got = swr_convert(m_swr, outPtr, outFrames,
         reinterpret_cast<const uint8_t**>(&interleaved), frames);
     if (got <= 0)
         return true;
-    out.resize(got * m_actx->ch_layout.nb_channels);
-    m_pendingAudio.append(out);
 
-    const int frameSize = m_actx->frame_size;
-    const int outChannels = m_actx->ch_layout.nb_channels;
-    while (m_pendingAudio.size() >= size_t(frameSize) * outChannels) {
+    QByteArray packed(size_t(got) * outChannels * sampleBytes, Qt::Uninitialized);
+    if (planar) {
+        for (int ch = 0; ch < outChannels; ++ch) {
+            const uint8_t* src = converted.data() + size_t(ch) * planeBytes;
+            for (int i = 0; i < got; ++i)
+                std::memcpy(packed.data() + (size_t(i) * outChannels + ch) * sampleBytes,
+                    src + size_t(i) * sampleBytes, sampleBytes);
+        }
+    } else {
+        std::memcpy(packed.data(), converted.data(), packed.size());
+    }
+    m_pendingAudio.append(packed);
+
+    const int frameSize = m_actx->frame_size > 0 ? m_actx->frame_size : 1024;
+    const size_t frameBytes = size_t(frameSize) * outChannels * sampleBytes;
+    while (size_t(m_pendingAudio.size()) >= frameBytes) {
         if (av_frame_make_writable(m_aframe) < 0)
             return false;
-        if (av_sample_fmt_is_planar(m_actx->sample_fmt)) {
+        if (planar) {
             for (int ch = 0; ch < outChannels; ++ch) {
-                float* dst = reinterpret_cast<float*>(m_aframe->data[ch]);
+                uint8_t* dst = m_aframe->data[ch];
                 for (int i = 0; i < frameSize; ++i)
-                    dst[i] = m_pendingAudio[size_t(i) * outChannels + ch];
+                    std::memcpy(dst + size_t(i) * sampleBytes,
+                        m_pendingAudio.constData() + (size_t(i) * outChannels + ch) * sampleBytes,
+                        sampleBytes);
             }
         } else {
-            std::memcpy(m_aframe->data[0], m_pendingAudio.constData(),
-                size_t(frameSize) * outChannels * sizeof(float));
+            std::memcpy(m_aframe->data[0], m_pendingAudio.constData(), frameBytes);
         }
+        m_aframe->nb_samples = frameSize;
         m_aframe->pts = m_audioPts;
         m_audioPts += frameSize;
-        m_pendingAudio.remove(0, frameSize * outChannels);
+        m_pendingAudio.remove(0, qsizetype(frameBytes));
         if (!writeFrame(m_aframe, m_actx, m_astream, nullptr))
             return false;
     }
@@ -472,20 +523,26 @@ bool Encoder::finish(QString* error)
 {
     if (m_actx && m_aframe && !m_pendingAudio.isEmpty()) {
         const int outChannels = m_actx->ch_layout.nb_channels;
-        const int remaining = int(m_pendingAudio.size()) / outChannels;
+        const int sampleBytes = av_get_bytes_per_sample(m_actx->sample_fmt);
+        const bool planar = av_sample_fmt_is_planar(m_actx->sample_fmt);
+        const int remaining = int(size_t(m_pendingAudio.size())
+            / (size_t(outChannels) * sampleBytes));
         if (remaining > 0) {
             if (av_frame_make_writable(m_aframe) < 0)
                 return false;
-            if (av_sample_fmt_is_planar(m_actx->sample_fmt)) {
+            if (planar) {
                 for (int ch = 0; ch < outChannels; ++ch) {
-                    float* dst = reinterpret_cast<float*>(m_aframe->data[ch]);
+                    uint8_t* dst = m_aframe->data[ch];
                     for (int i = 0; i < remaining; ++i)
-                        dst[i] = m_pendingAudio[size_t(i) * outChannels + ch];
+                        std::memcpy(dst + size_t(i) * sampleBytes,
+                            m_pendingAudio.constData() + (size_t(i) * outChannels + ch) * sampleBytes,
+                            sampleBytes);
                 }
             } else {
                 std::memcpy(m_aframe->data[0], m_pendingAudio.constData(),
-                    size_t(remaining) * outChannels * sizeof(float));
+                    size_t(remaining) * outChannels * sampleBytes);
             }
+            m_aframe->nb_samples = remaining;
             m_aframe->pts = m_audioPts;
             m_audioPts += remaining;
         }

@@ -91,6 +91,8 @@ private:
     QString m_compId;
     QJsonObject m_before;
     QJsonObject m_after;
+    bool m_firstRedo = true;
+    bool m_afterCaptured = false;
 };
 
 Expressions makeExpressionContext(const Composition& comp, const Layer& layer, double frame);

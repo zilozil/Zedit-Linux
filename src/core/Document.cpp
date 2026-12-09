@@ -18,13 +18,15 @@ SnapshotCommand::SnapshotCommand(Document* doc, QString compId, QJsonObject befo
     : m_doc(doc), m_compId(std::move(compId)), m_before(std::move(before))
 {
     setText(label);
-    if (Composition* c = m_doc->comp(m_compId))
-        m_after = c->toJson();
 }
 
 void SnapshotCommand::undo()
 {
     if (Composition* c = m_doc->comp(m_compId)) {
+        if (!m_afterCaptured) {
+            m_after = c->toJson();
+            m_afterCaptured = true;
+        }
         *c = Composition::fromJson(m_before);
         m_doc->markDirty();
         emit m_doc->compositionChanged(m_compId);
@@ -33,6 +35,10 @@ void SnapshotCommand::undo()
 
 void SnapshotCommand::redo()
 {
+    if (m_firstRedo) {
+        m_firstRedo = false;
+        return;
+    }
     if (Composition* c = m_doc->comp(m_compId)) {
         *c = Composition::fromJson(m_after);
         m_doc->markDirty();
@@ -81,6 +87,8 @@ void Document::addLayer(const QString& compId, const Layer& layer)
     snapshotComposition(compId, QStringLiteral("Add %1").arg(layer.name.isEmpty() ? QStringLiteral("layer") : layer.name));
     Layer l = layer;
     l.id = m_nextLayerId++;
+    if (!l.transform.contains(QStringLiteral("position")))
+        l.prop(QStringLiteral("position")).setStaticValue(QPointF(c->width / 2.0, c->height / 2.0));
     l.ensureTransformProps();
     c->addLayer(std::move(l));
     markDirty();

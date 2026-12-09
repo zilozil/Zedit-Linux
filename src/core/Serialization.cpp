@@ -48,10 +48,10 @@ QVariant Serialization::variantFromJson(const QJsonValue& v)
 QJsonValue Serialization::colorToJson(const QColor& c)
 {
     return QStringLiteral("#%1%2%3%4")
+        .arg(c.alpha(), 2, 16, QChar('0'))
         .arg(c.red(), 2, 16, QChar('0'))
         .arg(c.green(), 2, 16, QChar('0'))
-        .arg(c.blue(), 2, 16, QChar('0'))
-        .arg(c.alpha(), 2, 16, QChar('0'));
+        .arg(c.blue(), 2, 16, QChar('0'));
 }
 
 QColor Serialization::colorFromJson(const QJsonValue& v, const QColor& fallback)

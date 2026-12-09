@@ -84,6 +84,8 @@ public:
         auto it = std::lower_bound(m_keys.begin(), m_keys.end(), frame,
             [](const Keyframe& k, double f) { return k.frame < f; });
         if (it != m_keys.end() && qFuzzyCompare(it->frame, frame)) {
+            if (m_keys.size() == 1)
+                m_staticValue = it->value;
             m_keys.erase(it);
             return true;
         }
