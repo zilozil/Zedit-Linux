@@ -51,8 +51,11 @@ public:
     explicit KeyframeTrack(QVariant staticValue, Interp interp = Interp::Double)
         : m_staticValue(std::move(staticValue)), m_interp(interp) {}
 
-    bool isEmpty() const { return m_keys.empty() && !m_staticValue.isValid(); }
+    bool isEmpty() const { return m_keys.empty() && !m_staticValue.isValid() && m_expression.isEmpty(); }
     bool isAnimated() const { return !m_keys.empty(); }
+    const QString& expression() const { return m_expression; }
+    void setExpression(const QString& expr) { m_expression = expr; }
+    bool hasExpression() const { return !m_expression.isEmpty(); }
     const QVector<Keyframe>& keyframes() const { return m_keys; }
     QVariant staticValue() const { return m_staticValue; }
     void setStaticValue(QVariant v) { m_staticValue = std::move(v); }
@@ -115,6 +118,7 @@ private:
     QVector<Keyframe> m_keys;
     QVariant m_staticValue;
     Interp m_interp = Interp::Double;
+    QString m_expression;
 };
 
 QColor interpolateColor(const QColor& a, const QColor& b, double t);

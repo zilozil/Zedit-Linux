@@ -118,6 +118,8 @@ QJsonObject KeyframeTrack::toJson() const
         keys.append(ko);
     }
     obj.insert("keys", keys);
+    if (!m_expression.isEmpty())
+        obj.insert(QStringLiteral("expression"), m_expression);
     return obj;
 }
 
@@ -125,6 +127,7 @@ KeyframeTrack KeyframeTrack::fromJson(const QJsonObject& obj)
 {
     KeyframeTrack track;
     track.m_staticValue = Serialization::variantFromJson(obj.value("static"));
+    track.m_expression = obj.value("expression").toString();
     const QString interp = obj.value("interp").toString();
     if (interp == QLatin1String("color")) track.m_interp = Interp::Color;
     else if (interp == QLatin1String("point")) track.m_interp = Interp::Point;

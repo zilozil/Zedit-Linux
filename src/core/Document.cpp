@@ -511,7 +511,7 @@ bool Document::loadRecovery(const QString& path, QString* error)
     return load(path, error);
 }
 
-Expressions Document::makeExpressionContext(const Composition& comp, const Layer& layer, double frame) const
+Expressions makeExpressionContext(const Composition& comp, const Layer& layer, double frame)
 {
     Expressions expr;
     expr.setTime(frame / comp.fps, frame, comp.fps);
@@ -529,6 +529,11 @@ Expressions Document::makeExpressionContext(const Composition& comp, const Layer
     expr.setVariable(QStringLiteral("comp.width"), comp.width);
     expr.setVariable(QStringLiteral("comp.height"), comp.height);
     return expr;
+}
+
+Expressions Document::makeExpressionContext(const Composition& comp, const Layer& layer, double frame) const
+{
+    return zedit::makeExpressionContext(comp, layer, frame);
 }
 
 } // namespace zedit

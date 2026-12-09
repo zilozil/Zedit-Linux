@@ -93,4 +93,6 @@ private:
     QJsonObject m_after;
 };
 
+Expressions makeExpressionContext(const Composition& comp, const Layer& layer, double frame);
+
 } // namespace zedit
